@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>{{TITLE}} — research-doc</title>
+<style>
+  :root{
+    --ink:#1a1d29;
+    --ink-soft:#4a5169;
+    --ink-muted:#8b93a8;
+    --line:#e8eaf0;
+    --line-soft:#f1f3f8;
+    --bg:#ffffff;
+    --bg-soft:#fafbfd;
+    --accent:#3b5bdb;
+    --accent-soft:#eef1fc;
+    --accent-deep:#2a40a8;
+    --warn:#d97706;
+    --warn-soft:#fef3c7;
+    --bad:#dc2626;
+    --bad-soft:#fee2e2;
+    --good:#15803d;
+    --good-soft:#dcfce7;
+    --code-bg:#f6f8fa;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Inter","Segoe UI",sans-serif;line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:780px;margin:0 auto;padding:80px 32px 120px}
+
+  /* header */
+  header{margin-bottom:40px}
+  .kind{display:inline-block;font-size:11px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:5px 11px;border-radius:999px;margin-bottom:16px}
+  h1{font-size:36px;font-weight:700;letter-spacing:-0.02em;line-height:1.2;margin:0 0 14px}
+  .one-liner{font-size:18px;color:var(--ink-soft);line-height:1.55;font-weight:400;margin:0}
+  .meta{display:flex;flex-wrap:wrap;gap:18px;margin-top:26px;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13px;color:var(--ink-soft)}
+  .meta div{display:flex;gap:6px}
+  .meta b{color:var(--ink);font-weight:600}
+  .meta a{color:var(--accent);text-decoration:none;word-break:break-all}
+  .meta a:hover{text-decoration:underline}
+
+  /* tldr */
+  .tldr{background:var(--bg-soft);border:1px solid var(--line);border-radius:12px;padding:24px 28px;margin:36px 0}
+  .tldr .label{font-size:11px;color:var(--ink-muted);font-weight:600;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:10px}
+  .tldr p{margin:0;font-size:16px;color:var(--ink);line-height:1.6}
+  .tldr p+p{margin-top:10px}
+  .tldr b{font-weight:600;color:var(--ink)}
+
+  /* sections */
+  h2{font-size:22px;font-weight:700;letter-spacing:-0.01em;margin:56px 0 8px;display:flex;align-items:baseline;gap:12px}
+  h2 .lens-no{font-size:13px;font-weight:600;color:#fff;background:var(--accent);border-radius:7px;padding:3px 9px;letter-spacing:0}
+  h2 .lens-q{font-size:13px;font-weight:400;color:var(--ink-muted)}
+  h3{font-size:16px;font-weight:600;margin:26px 0 10px;color:var(--ink)}
+  p{margin:0 0 14px;color:var(--ink-soft);font-size:15.5px}
+  p strong, li strong{color:var(--ink);font-weight:600}
+  ul,ol{padding-left:22px;margin:8px 0 16px;color:var(--ink-soft)}
+  li{margin:6px 0;font-size:15px}
+  a{color:var(--accent)}
+
+  /* inline + block code */
+  code{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;font-size:13px;background:var(--code-bg);border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--accent-deep)}
+  pre{background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:16px 18px;overflow-x:auto;margin:14px 0 20px}
+  pre code{background:none;border:none;padding:0;color:var(--ink);font-size:13px;line-height:1.6}
+
+  /* borrowable-pattern callout */
+  .borrow{border-left:3px solid var(--good);background:var(--good-soft);padding:12px 18px;border-radius:0 8px 8px 0;margin:16px 0;font-size:14.5px;color:var(--ink)}
+  .borrow .who{display:block;color:var(--good);font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:5px}
+
+  /* quote */
+  .quote{border-left:3px solid var(--accent);background:var(--accent-soft);padding:14px 20px;border-radius:0 8px 8px 0;margin:18px 0;font-size:14.5px;color:var(--ink)}
+  .quote .who{display:block;color:var(--ink-muted);font-size:12px;margin-top:6px;font-weight:500}
+
+  /* adopt verdict pills */
+  .verdict{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;margin:4px 8px 4px 0}
+  .verdict.yes{color:var(--good);background:var(--good-soft)}
+  .verdict.maybe{color:var(--warn);background:var(--warn-soft)}
+  .verdict.no{color:var(--bad);background:var(--bad-soft)}
+
+  /* links list */
+  .links{list-style:none;padding:0;margin:14px 0}
+  .links li{padding:10px 0;border-bottom:1px solid var(--line-soft);font-size:14.5px}
+  .links li:last-child{border-bottom:none}
+  .links a{text-decoration:none;font-weight:500}
+  .links a:hover{text-decoration:underline}
+  .links .note{color:var(--ink-muted);font-size:13px;margin-left:6px}
+
+  /* conclusion */
+  .conclusion{margin:48px 0 0;padding:24px 28px;background:var(--accent-soft);border:1px solid #c7d2f9;border-radius:12px;font-size:17px;color:var(--accent-deep);font-weight:600;line-height:1.55}
+
+  footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--line);font-size:12px;color:var(--ink-muted)}
+  .guess{color:var(--warn);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <span class="kind">{{KIND}}</span>
+    <h1>{{TITLE}}</h1>
+    <p class="one-liner">{{ONELINER}}</p>
+    <div class="meta">
+      <div><b>URL</b> <a href="{{META_URL}}">{{META_URL}}</a></div>
+      <div><b>종류</b> {{META_KIND}}</div>
+      <div><b>분석일</b> {{META_DATE}}</div>
+    </div>
+  </header>
+
+  <div class="tldr">
+    <div class="label">한눈에 · TL;DR</div>
+    {{TLDR}}
+  </div>
+
+  <h2><span class="lens-no">①</span> 아키텍처·구조 <span class="lens-q">어떻게 구성됐나</span></h2>
+  {{SECTION_ARCH}}
+
+  <h2><span class="lens-no">②</span> 기술·구현 기법 <span class="lens-q">여기서 배울 게 뭔가</span></h2>
+  {{SECTION_TECH}}
+
+  <h2><span class="lens-no">③</span> 제품·컨셉·포지셔닝 <span class="lens-q">왜 존재하나</span></h2>
+  {{SECTION_PRODUCT}}
+
+  <h2><span class="lens-no">④</span> 채용·운용 가능성 <span class="lens-q">내 작업에 바로 쓸 수 있나</span></h2>
+  {{SECTION_ADOPT}}
+
+  <h2>핵심 인용·링크</h2>
+  <ul class="links">
+    {{LINKS}}
+  </ul>
+
+  <div class="conclusion">{{CONCLUSION}}</div>
+
+  <footer>
+    research-doc · 4-렌즈 분석 (아키텍처 · 기술 · 제품 · 채용가능성) · <span class="guess">[추측]</span> 표시는 소스 미확인 추정
+  </footer>
+
+</div>
+</body>
+</html>

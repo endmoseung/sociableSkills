@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ko" class="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{{TITLE}}</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config = { darkMode: 'class' }</script>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif; }
+  .card { transition: transform .12s ease, box-shadow .12s ease; }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .chip { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; }
+  .num-up { color: #34d399; }
+  .num-down { color: #f87171; }
+  details > summary { cursor: pointer; list-style: none; }
+  details > summary::-webkit-details-marker { display: none; }
+</style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen">
+
+<header class="border-b border-zinc-800 sticky top-0 backdrop-blur bg-zinc-950/80 z-20">
+  <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+    <div>
+      <div class="text-xs uppercase tracking-widest text-zinc-500">Last 30 Days Research</div>
+      <h1 class="text-2xl font-semibold mt-1">{{TOPIC}}</h1>
+    </div>
+    <div class="text-right text-sm text-zinc-400">
+      <div>📅 {{DATE}}</div>
+      <div class="text-xs text-zinc-500">{{WINDOW}}</div>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-6 py-8 grid grid-cols-12 gap-6">
+
+  <!-- Big Numbers Strip -->
+  <section class="col-span-12 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3" id="mod-big-numbers">
+    {{BIG_NUMBERS_HTML}}
+  </section>
+
+  <!-- TL;DR -->
+  <section class="col-span-12 bg-gradient-to-br from-indigo-900/40 to-zinc-900 rounded-2xl p-6 border border-indigo-800/40">
+    <h2 class="text-lg font-semibold mb-3 flex items-center gap-2">
+      <span class="chip bg-indigo-500/30 text-indigo-200">TL;DR</span>
+      핵심 요약
+    </h2>
+    <div class="max-w-none text-sm leading-relaxed space-y-2">
+      {{TLDR_HTML}}
+    </div>
+  </section>
+
+  <!-- Clusters: main column -->
+  <section class="col-span-12 lg:col-span-8 space-y-4">
+    <h2 class="text-lg font-semibold">🧩 주요 클러스터</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {{CLUSTERS_HTML}}
+    </div>
+  </section>
+
+  <!-- Side panel: top links -->
+  <aside class="col-span-12 lg:col-span-4 space-y-4">
+    <div class="bg-zinc-900 rounded-2xl p-5 border border-zinc-800 sticky top-24">
+      <h2 class="text-lg font-semibold mb-3">⭐ 꼭 읽을 글</h2>
+      <ol class="space-y-3 text-sm list-decimal list-inside">
+        {{TOP_LINKS_HTML}}
+      </ol>
+    </div>
+  </aside>
+
+  <!-- Patterns vs Anti-patterns -->
+  <section class="col-span-12" id="mod-patterns">
+    <h2 class="text-lg font-semibold mb-3">⚖️ 작동하는 패턴 vs 안티패턴</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {{PATTERNS_HTML}}
+    </div>
+  </section>
+
+  <!-- ECharts Timeline (line + event markers overlay) -->
+  <section class="col-span-12 bg-zinc-900 rounded-2xl p-6 border border-zinc-800" id="mod-timeline">
+    <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+      <h2 class="text-lg font-semibold">📈 타임라인 - 가격 + 이벤트 오버레이</h2>
+      <div class="flex items-center gap-2 text-xs flex-wrap">
+        <span class="chip" style="background:#10b98133;color:#6ee7b7;">● Bull</span>
+        <span class="chip" style="background:#f43f5e33;color:#fda4af;">● Bear</span>
+        <span class="chip" style="background:#6366f133;color:#a5b4fc;">● Macro</span>
+        <span class="chip" style="background:#f59e0b33;color:#fcd34d;">● Asia / Region</span>
+        <span class="chip" style="background:#a78bfa33;color:#c4b5fd;">● Launch</span>
+        <span class="chip" style="background:#60a5fa33;color:#93c5fd;">● Milestone</span>
+      </div>
+    </div>
+    <p class="text-xs text-zinc-500 mb-3">💡 우측 인덱스 토글 · 하단 데이터줌 슬라이더로 기간 확대 · 이벤트 마커 호버 시 상세</p>
+    <div id="echarts-timeline" style="width:100%;height:520px;"></div>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <script>
+      (function() {
+        const events = {{TIMELINE_EVENTS_JS}};
+        const dates  = {{TIMELINE_DATES_JS}};
+        const series = {{TIMELINE_SERIES_JS}}; // [{ name, data, color? }, ...]
+        const colorByType = { bull:'#10b981', bear:'#f43f5e', macro:'#6366f1', asia:'#f59e0b', launch:'#a78bfa', milestone:'#60a5fa' };
+        const labelByType = { bull:'Bull', bear:'Bear', macro:'Macro', asia:'Region', launch:'Launch', milestone:'Milestone' };
+
+        const hasSeries = series && series.length > 0;
+        const overlaySeries = hasSeries ? series[series.length - 1] : null; // last (most volatile) gets markers
+        const markPoints = (events || []).map(e => ({
+          coord: hasSeries
+            ? [e.date, (overlaySeries.data[dates.indexOf(e.date)] ?? null)]
+            : [e.date, e.type],
+          name: e.title,
+          itemStyle: { color: colorByType[e.type] || '#a1a1aa', borderColor:'#0a0a0c', borderWidth:2 },
+          symbol: 'circle',
+          symbolSize: 14,
+          _detail: e.detail, _type: e.type, _date: e.date,
+        }));
+
+        const chart = echarts.init(document.getElementById('echarts-timeline'), 'dark', { renderer:'canvas' });
+        const lineColors = ['#60a5fa','#a78bfa','#34d399','#f472b6','#fbbf24','#fb7185'];
+        chart.setOption({
+          backgroundColor: 'transparent',
+          color: lineColors,
+          tooltip: {
+            trigger: 'axis',
+            axisPointer: { type:'cross', label:{ backgroundColor:'#27272a' } },
+            backgroundColor: 'rgba(9,9,11,0.95)',
+            borderColor: '#3f3f46',
+            textStyle: { color:'#e4e4e7', fontSize:12 },
+            formatter: function(params) {
+              const date = params[0].axisValueLabel;
+              let html = `<div style="font-size:11px;color:#a1a1aa;margin-bottom:4px;">${date}</div>`;
+              params.forEach(p => {
+                html += `<div style="display:flex;justify-content:space-between;gap:14px;">
+                  <span>${p.marker}${p.seriesName}</span>
+                  <b>${p.value !== null && p.value !== undefined ? (typeof p.value === 'number' ? p.value.toFixed(1) : p.value) : '-'}</b>
+                </div>`;
+              });
+              const ev = (events || []).filter(e => e.date === date);
+              if (ev.length) {
+                html += `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #3f3f46;">`;
+                ev.forEach(e => {
+                  const c = colorByType[e.type] || '#a1a1aa';
+                  html += `<div style="margin-top:4px;">
+                    <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:6px;"></span>
+                    <b style="color:${c};">${labelByType[e.type] || e.type}</b>
+                    <span style="color:#e4e4e7;"> · ${e.title}</span>
+                    <div style="color:#a1a1aa;font-size:11px;margin-left:14px;margin-top:2px;">${e.detail}</div>
+                  </div>`;
+                });
+                html += `</div>`;
+              }
+              return html;
+            }
+          },
+          legend: hasSeries ? {
+            data: series.map(s => s.name),
+            textStyle: { color:'#d4d4d8' },
+            top: 0, right: 10,
+          } : { show: false },
+          grid: { left: 60, right: 30, top: 50, bottom: 80 },
+          xAxis: {
+            type: 'category',
+            data: dates,
+            axisLine: { lineStyle: { color:'#3f3f46' } },
+            axisLabel: { color:'#a1a1aa', fontSize: 10 },
+            splitLine: { show:false },
+          },
+          yAxis: hasSeries ? {
+            type: 'value',
+            name: series[0].normalized ? 'Indexed (start = 100)' : '',
+            nameTextStyle: { color:'#71717a', fontSize: 10 },
+            axisLine: { lineStyle: { color:'#3f3f46' } },
+            axisLabel: { color:'#a1a1aa', fontSize: 10 },
+            splitLine: { lineStyle: { color:'#1f1f23' } },
+            scale: true,
+          } : {
+            type: 'category',
+            data: ['bull','bear','macro','asia','launch','milestone'],
+            axisLabel: { color:'#a1a1aa', fontSize: 11 },
+            axisLine: { lineStyle: { color:'#3f3f46' } },
+          },
+          dataZoom: [
+            { type:'inside', start:0, end:100 },
+            { type:'slider', start:0, end:100, height: 22, bottom: 20,
+              backgroundColor:'#18181b',
+              dataBackground:{ lineStyle:{color:'#3f3f46'}, areaStyle:{color:'#27272a'} },
+              fillerColor:'rgba(99,102,241,0.2)',
+              borderColor:'#27272a',
+              textStyle:{ color:'#a1a1aa' },
+              handleStyle:{ color:'#818cf8' },
+            }
+          ],
+          series: hasSeries
+            ? series.map((s, i) => Object.assign({
+                name: s.name, type:'line', smooth:true, symbol:'none',
+                lineStyle:{ width: i === series.length - 1 ? 2.5 : 2 },
+                data: s.data,
+              }, i === series.length - 1 ? { markPoint: { data: markPoints } } : {}))
+            : [{
+                name: 'events', type:'scatter', symbolSize: 16,
+                data: (events || []).map(e => ({
+                  value: [e.date, e.type],
+                  itemStyle: { color: colorByType[e.type] || '#a1a1aa' },
+                  _detail: e.detail, _title: e.title,
+                })),
+              }],
+        });
+        window.addEventListener('resize', () => chart.resize());
+      })();
+    </script>
+    <p class="text-[11px] text-zinc-600 mt-2">⚠️ 가격 곡선이 있을 경우 보도 기준 근사값이며 트레이딩용 데이터 아님.</p>
+  </section>
+
+  <!-- Source distribution -->
+  <section class="col-span-12 bg-zinc-900 rounded-2xl p-6 border border-zinc-800" id="mod-sources">
+    <h2 class="text-lg font-semibold mb-3">📊 소스 커버리지</h2>
+    <canvas id="sourceChart" height="120"></canvas>
+    <script>
+      window.__SOURCES__ = {{SOURCES_DATA}};
+    </script>
+    <script type="module">
+      const data = window.__SOURCES__;
+      if (data && data.labels && data.labels.length) {
+        const { Chart, registerables } = await import('https://cdn.jsdelivr.net/npm/chart.js@4/+esm');
+        Chart.register(...registerables);
+        new Chart(document.getElementById('sourceChart'), {
+          type: 'bar',
+          data: { labels: data.labels, datasets: [{ label: '신호 강도', data: data.values, backgroundColor: '#818cf8' }] },
+          options: { plugins: { legend: { labels: { color: '#e4e4e7' } } }, scales: { x: { ticks: { color: '#a1a1aa' } }, y: { ticks: { color: '#a1a1aa' } } } }
+        });
+      } else {
+        document.getElementById('mod-sources').style.display = 'none';
+      }
+    </script>
+  </section>
+
+  <!-- Coverage notes -->
+  <section class="col-span-12">
+    <details class="bg-zinc-900 rounded-2xl p-5 border border-zinc-800">
+      <summary class="text-sm text-zinc-300 font-medium">🔍 커버리지 노트 (펼치기)</summary>
+      <div class="mt-3 text-sm text-zinc-400 leading-relaxed">
+        {{COVERAGE_HTML}}
+      </div>
+    </details>
+  </section>
+
+</main>
+
+<footer class="max-w-7xl mx-auto px-6 py-8 text-center text-xs text-zinc-600">
+  Generated by <code>research-dashboard</code> skill · powered by <code>last30days</code> + WebSearch
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "workflow",
+  "version": "0.1.0",
+  "description": "Disciplined task workflow: Planner→Generator→Evaluator loop (realwork), is-it-worth-doing decision audit (worth-it), evidence-based pre-handoff verification (verify), extended thinking (think), and session handoff notes (handoff).",
+  "author": { "name": "endmoseung", "url": "https://github.com/endmoseung" }
+}

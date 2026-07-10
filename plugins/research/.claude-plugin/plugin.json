@@ -1,0 +1,6 @@
+{
+  "name": "research",
+  "version": "0.1.0",
+  "description": "Deep research harnesses: wave-based multi-agent research with verification gates (ultraresearch), repo/URL deep analysis (research-doc), visual research dashboards (research-dashboard), and evidence-based persona role-play (persona-builder).",
+  "author": { "name": "endmoseung", "url": "https://github.com/endmoseung" }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "tokens",
+  "version": "0.1.0",
+  "description": "Claude Code token usage reporting: a quick monthly table via ccusage (monthtoken) and a self-contained visual HTML report with per-day cost breakdown and 'why was this day expensive' analysis (tokenreport).",
+  "author": { "name": "endmoseung", "url": "https://github.com/endmoseung" }
+}

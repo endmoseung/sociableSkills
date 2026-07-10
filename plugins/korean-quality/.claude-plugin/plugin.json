@@ -1,0 +1,6 @@
+{
+  "name": "korean-quality",
+  "version": "0.1.0",
+  "description": "Korean writing quality toolkit for AI-generated text. Catches translationese (English-literal Korean), rewrites it into natural Korean, and gates every human-facing Korean output with a mechanical banlist checker plus mandatory LLM self-review. Ships three skills: korean-natural (fix), korean-quality-gate (judge), and awesome-korean (combined 4-step flow), sharing one check_korean.py evaluator.",
+  "author": { "name": "endmoseung", "url": "https://github.com/endmoseung" }
+}

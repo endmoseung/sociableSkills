@@ -1,0 +1,6 @@
+{
+  "name": "sessions",
+  "version": "0.1.0",
+  "description": "Track parallel Claude Code sessions across repos: a live session dashboard with per-branch status (/sessions), safe branch GC candidates (/session-gc), and timestamped per-branch notes (/session-note). Ships a UserPromptSubmit hook that keeps the session registry up to date.",
+  "author": { "name": "endmoseung", "url": "https://github.com/endmoseung" }
+}

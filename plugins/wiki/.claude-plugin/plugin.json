@@ -1,0 +1,6 @@
+{
+  "name": "wiki",
+  "version": "0.1.0",
+  "description": "Self-filling personal wiki loop on top of the open-source qmd CLI (@tobilu/qmd): search (getwiki), approval-gated save (setwiki), session pattern capture (learn), domain knowledge on-ramp (getHarness), LLM landscape tracking (llm-watch), and voice-preserving rewrite (write). Requires qmd; degrades to ripgrep without it.",
+  "author": { "name": "endmoseung", "url": "https://github.com/endmoseung" }
+}
