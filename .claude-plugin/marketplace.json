@@ -1,0 +1,55 @@
+{
+  "name": "sociable-skills",
+  "owner": {
+    "name": "endmoseung",
+    "url": "https://github.com/endmoseung"
+  },
+  "metadata": {
+    "description": "Battle-tested Claude Code skills from daily heavy use — Korean output quality, disciplined workflows, deep research, session/token ops, and a personal wiki loop. Install only the bundles you need.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "korean-quality",
+      "description": "Korean AI-output quality suite: fix English-calque Korean (korean-natural), gate any human-facing Korean artifact with a script + LLM self-review (korean-quality-gate), or run both as one flow (awesome-korean).",
+      "version": "0.1.0",
+      "source": "./plugins/korean-quality",
+      "category": "writing"
+    },
+    {
+      "name": "workflow",
+      "description": "Disciplined task workflow: Planner→Generator→Evaluator loop (realwork), is-it-worth-doing decision audit (worth-it), pre-handoff verification (verify), extended thinking (think), and session handoff notes (handoff).",
+      "version": "0.1.0",
+      "source": "./plugins/workflow",
+      "category": "productivity"
+    },
+    {
+      "name": "research",
+      "description": "Deep research harnesses: wave-based multi-agent research with verification gates (ultraresearch), repo/URL deep analysis (research-doc), visual research dashboards (research-dashboard), and evidence-based persona role-play (persona-builder).",
+      "version": "0.1.0",
+      "source": "./plugins/research",
+      "category": "research"
+    },
+    {
+      "name": "sessions",
+      "description": "Multi-session ops for parallel Claude Code work: live session dashboard (sessions), per-branch notes (session-note), and stale-branch GC candidates (session-gc). Bundles its own session-tracker scripts.",
+      "version": "0.1.0",
+      "source": "./plugins/sessions",
+      "category": "productivity"
+    },
+    {
+      "name": "tokens",
+      "description": "Token usage visibility: monthly usage breakdown via ccusage (monthtoken) and a visual HTML token report built from local session logs (tokenreport).",
+      "version": "0.1.0",
+      "source": "./plugins/tokens",
+      "category": "productivity"
+    },
+    {
+      "name": "wiki",
+      "description": "Self-filling personal wiki loop on top of the open-source qmd CLI: search (getwiki), approval-gated save (setwiki), session pattern capture (learn), domain knowledge on-ramp (getharness), LLM landscape tracking (llm-watch), and voice-preserving rewrite (write). Requires qmd; degrades to ripgrep without it.",
+      "version": "0.1.0",
+      "source": "./plugins/wiki",
+      "category": "knowledge"
+    }
+  ]
+}
