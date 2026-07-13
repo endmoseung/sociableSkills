@@ -21,7 +21,7 @@ claude plugin install korean-quality@sociable-skills
 | 플러그인 | 스킬 | 하는 일 | 필요한 것 |
 |---|---|---|---|
 | **korean-quality** | `awesome-korean`, `korean-natural`, `korean-quality-gate` | AI가 쓴 한국어에서 번역투를 잡아 고칩니다. 패턴 기반 스크립트 판정과 LLM 자가 검토를 함께 돌려서, 사람이 읽을 한국어를 내보내기 전에 통과시키는 게이트입니다. | Python 3 |
-| **workflow** | `realwork`, `worth-it`, `verify`, `think`, `handoff` | 작업을 규율 있게 굴립니다. 계획→구현→평가 루프, "애초에 할 가치가 있나" 검증, 완료 선언 전 증거 확보, 세션 인수인계 메모까지. | — |
+| **workflow** | `realwork`, `worth-it`, `verify`, `think`, `handoff` | 작업을 규율 있게 굴립니다. 난이도와 역할을 정한 계획→구현→신선한 읽기 전용 평가 루프, "애초에 할 가치가 있나" 검증, 완료 선언 전 지문이 붙은 증거 확보, 신중한 사고 프로토콜, 세션 인수인계 메모까지. | — |
 | **research** | `ultraresearch`, `research-doc`, `research-dashboard`, `persona-builder` | 깊이 있는 리서치 도구들입니다. 다중 에이전트 리서치와 주장 검증, 레포·URL 심층 분석, HTML 대시보드, 근거 기반 페르소나 연기를 담았습니다. | [last30days](https://github.com/mvanhorn/last30days-skill) (대시보드용, 선택) |
 | **sessions** | `sessions`, `session-gc`, `session-note` | Claude Code 세션 여러 개를 병렬로 쓸 때의 운영 도구입니다. 어느 세션이 어느 브랜치를 잡고 있는지 보여주는 대시보드, 브랜치별 메모, 정리 후보 브랜치 목록을 제공합니다. 추적 스크립트를 함께 담았습니다. | — |
 | **tokens** | `monthtoken`, `tokenreport` | 토큰을 얼마나 쓰는지 보여줍니다. ccusage로 월별 집계를 내고, 로컬 세션 로그로 HTML 리포트를 만듭니다. | Node (npx), Python 3 |
@@ -33,7 +33,7 @@ claude plugin install korean-quality@sociable-skills
 
 여기 담긴 스킬은 이 레포를 위해 쓴 게 아니라, 실제로 매일 쓰면서 살아남은 것들입니다. 관통하는 원칙은 이렇습니다.
 
-- **주장보다 증거.** `verify`와 `realwork`는 명령 출력 없이 "완료"라고 말하지 못하게 막습니다.
+- **주장보다 증거.** `verify`와 `realwork`는 명령 출력과 attempt/base/head/worktree 지문 없이 "완료"라고 말하지 못하게 막습니다.
 - **감이 아니라 게이트.** `korean-quality-gate`는 "이 한국어 자연스러운가?"를 기계적인 PASS/FAIL로 바꿉니다.
 - **결정도 작업이다.** `worth-it`은 코드를 만들기 전에 만들 가치부터 따집니다.
 - **지식은 쌓여야 한다.** `wiki` 루프는 에이전트가 배운 것을 다음 세션이 검색할 수 있는 곳에 남기게 합니다.

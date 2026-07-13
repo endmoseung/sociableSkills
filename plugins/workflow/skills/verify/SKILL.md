@@ -5,13 +5,70 @@ description: Run the project's full verification loop (build + lint + typecheck 
 
 # Verify
 
-현재 프로젝트에서 실행 가능한 검증 게이트(build·lint·typecheck·test)를 자동으로 찾아 순서대로 돌리고, **각 게이트의 실제 출력을 증거로 첨부**한다. 이 증거 없이는 "완료"라고 말할 수 없다 — Generator가 Evaluator에게 넘기기 전 반드시 통과해야 하는 자기 검증이다.
+현재 프로젝트에서 실행 가능한 검증 게이트(build·lint·typecheck·test)를 자동으로 찾아 순서대로 돌리고, **각 게이트의 실제 출력과 attempt/base/head/worktree 지문을 증거로 첨부**한다. 이 증거 없이는 "완료"라고 말할 수 없다 — Generator가 Evaluator에게 넘기기 전 반드시 통과해야 하는 자기 검증이다.
 
 ## Usage
 
 ```
 /verify
 ```
+
+## Step 0: Role, difficulty, and fingerprint
+
+`verify` runs as the verification role. If it is called from `realwork`, inherit its route and difficulty. If it is called standalone, infer difficulty conservatively:
+
+| Difficulty | Use when |
+|---|---|
+| **low** | Single small change and one obvious gate |
+| **standard** | Multi-file change or normal code/docs validation |
+| **high** | Broad, risky, security-sensitive, data-sensitive, or architecture-sensitive change |
+
+Before detecting gates, collect and print:
+
+```bash
+attempt_id="${REALWORK_ATTEMPT_ID:-$(date -u +%Y%m%dT%H%M%SZ)}"
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  base_ref="$(git merge-base HEAD @{upstream} 2>/dev/null || git rev-parse HEAD)"
+  head_ref="$(git rev-parse HEAD)"
+  worktree_fp="$(
+    {
+      git status --porcelain=v1 -z
+      git diff --binary
+      git diff --cached --binary
+      git ls-files --others --exclude-standard -z |
+        while IFS= read -r -d '' file; do
+          printf 'untracked\0%s\0' "$file"
+          shasum -a 256 -- "$file"
+        done
+    } | shasum -a 256 | awk '{print $1}'
+  )"
+else
+  base_ref=nogit
+  head_ref=nogit
+  worktree_fp="$(REALWORK_ARTIFACT_ROOT="${REALWORK_ARTIFACT_ROOT:-.}" python3 - <<'PY'
+import hashlib, os
+root = os.path.abspath(os.environ["REALWORK_ARTIFACT_ROOT"])
+skip = {".git", "node_modules", ".venv", "__pycache__"}
+h = hashlib.sha256()
+for current, dirs, files in os.walk(root, topdown=True, followlinks=False):
+    dirs[:] = sorted(d for d in dirs if d not in skip)
+    for name in sorted(files):
+        path = os.path.join(current, name)
+        h.update(os.path.relpath(path, root).encode() + b"\0")
+        if os.path.islink(path):
+            h.update(b"link\0" + os.readlink(path).encode() + b"\0")
+            continue
+        with open(path, "rb") as artifact:
+            for chunk in iter(lambda: artifact.read(1024 * 1024), b""):
+                h.update(chunk)
+print(h.hexdigest())
+PY
+)"
+fi
+printf 'role=verify\ndifficulty=<low|standard|high>\nattempt=%s\nbase=%s\nhead=%s\nworktree=%s\n' "$attempt_id" "$base_ref" "$head_ref" "$worktree_fp"
+```
+
+Use `shasum -a 256` so the command works on macOS without GNU coreutils.
 
 ## Step 1: Detect the gates
 
@@ -58,10 +115,24 @@ yarn lint 2>&1 | tail -20
 npx tsc --noEmit 2>&1 | tail -30
 ```
 
+## Step 2.5: Bind evidence to the post-gate state
+
+게이트가 끝난 뒤 Step 0과 같은 알고리즘으로 fingerprint를 다시 계산한다. 첫 값은 `pre_worktree`, 마지막 값은 `post_worktree`로 보고한다. 검증 명령이 선언된 build output만 만들었다면 PASS 증거는 **post** fingerprint에 묶는다. source, config, test input 또는 다른 비선언 파일이 바뀌었다면 결과는 stale이다. 원인을 확인하고 관련 게이트를 다시 실행한다. 보고서 작성 뒤 파일을 수정하면 이전 sign-off는 무효다.
+
 ## Step 3: Report results
 
 ```
 ## Verification Report
+
+### Fingerprint
+role=verify
+difficulty=<low|standard|high>
+attempt=<id>
+base=<sha|nogit>
+head=<sha|nogit>
+pre_worktree=<sha256>
+post_worktree=<sha256>
+state_change=<none|declared generated outputs|unexpected; gates rerun>
 
 ### Build
 ✅ PASS  |  ❌ FAIL  |  ➖ 없음 (게이트 미감지)

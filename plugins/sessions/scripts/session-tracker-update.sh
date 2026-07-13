@@ -33,10 +33,13 @@ main() {
   local now
   now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
-  st_ensure_registry
+  if ! st_acquire_registry_lock "update"; then
+    return 0
+  fi
+  st_ensure_registry_unlocked
 
   local tmp
-  tmp="$(mktemp "$ST_REGISTRY.XXXXXX")" || { st_log "mktemp failed"; return 0; }
+  tmp="$(mktemp "$ST_REGISTRY.XXXXXX")" || { st_log "mktemp failed"; st_release_registry_lock; return 0; }
 
   jq \
     --arg sid "$sid" \
@@ -58,9 +61,10 @@ main() {
         last_seen: $now
       }
     )
-    ' "$ST_REGISTRY" > "$tmp" 2>>"$ST_LOG" || { st_log "jq failed"; rm -f "$tmp"; return 0; }
+    ' "$ST_REGISTRY" > "$tmp" 2>>"$ST_LOG" || { st_log "jq failed"; rm -f "$tmp"; st_release_registry_lock; return 0; }
 
   mv "$tmp" "$ST_REGISTRY" || st_log "mv failed"
+  st_release_registry_lock
   return 0
 }
 

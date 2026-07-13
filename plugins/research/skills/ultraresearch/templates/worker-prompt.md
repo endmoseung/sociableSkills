@@ -9,12 +9,14 @@ SCOPE:
 - Axis ownership: <exact source territory / subsystem / perspective>
 - Complete means: <what would make this axis done>
 - Exclusions: <what not to spend time on>
+- Worker budget: <query/file/source/time cap; stop and report gaps instead of exceeding it>
 
 PROTOCOL:
 - Use <web/file/terminal/browser> as appropriate.
 - Search at least 3 keyword/query variants or inspect at least 3 relevant file paths when available.
 - Prefer primary/official sources where possible.
 - Look for contradictions and dead ends, not only confirming evidence.
+- Do not exceed the worker budget. Put overflow leads under `## EXPAND`.
 
 RETURN:
 - Concise findings with citations, URLs, file:line evidence, or command outputs.

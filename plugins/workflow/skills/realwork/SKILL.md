@@ -41,6 +41,75 @@ State the mode to the user in one line: `작업 모드: code` 또는 `작업 모
 
 Ambiguous cases (a task that ships both code and a doc — e.g. "구현하고 정책 문서도 갱신") → **split into two runs**, or ask which mode leads. Do not run one phase half in each mode.
 
+### Step 0.1c — Route by role and difficulty
+
+Decide the difficulty once after the mode decision. This determines how much specialist routing and evaluator independence are required.
+
+| Difficulty | Use when | Generator route | Evaluator route |
+|---|---|---|---|
+| **low** | Single file, reversible, obvious acceptance criteria, low blast radius | Main agent or `executor` if already active | Fresh self-review is acceptable if no fresh role/subagent is available |
+| **standard** | Multi-step, multi-file, user-facing behavior, or any code change with meaningful risk | `executor` for code; `writer` or main agent for general docs | Fresh `verifier`/Evaluator context whenever available; source-read-only |
+| **high** | Architecture, security, migrations, broad refactor, ambiguous scope, or high-stakes claims | `architect` for plan review, then `executor` | Fresh `verifier` or critic-style Evaluator is mandatory when tooling exists; source-read-only |
+
+Record this in the plan:
+
+```text
+Role routing: <planner route> -> <generator route> -> <evaluator route>
+Difficulty: <low|standard|high> - <why>
+```
+
+Do not use `worker` outside an active team/swarm session.
+
+### Step 0.1d — Create attempt fingerprint evidence
+
+Every run gets an immutable `attempt_id` plus a recomputable repository-state snapshot before planning. Include the attempt and latest snapshot in the plan, Generator handoff, Evaluator report, and `verify` report.
+
+```bash
+attempt_id="$(date -u +%Y%m%dT%H%M%SZ)"
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  base_ref="$(git merge-base HEAD @{upstream} 2>/dev/null || git rev-parse HEAD)"
+  head_ref="$(git rev-parse HEAD)"
+  worktree_fp="$(
+    {
+      git status --porcelain=v1 -z
+      git diff --binary
+      git diff --cached --binary
+      git ls-files --others --exclude-standard -z |
+        while IFS= read -r -d '' file; do
+          printf 'untracked\0%s\0' "$file"
+          shasum -a 256 -- "$file"
+        done
+    } | shasum -a 256 | awk '{print $1}'
+  )"
+else
+  base_ref=nogit
+  head_ref=nogit
+  worktree_fp="$(python3 - <<'PY'
+import hashlib, os
+root = os.path.abspath(os.environ.get("REALWORK_ARTIFACT_ROOT", "."))
+skip = {".git", "node_modules", ".venv", "__pycache__"}
+h = hashlib.sha256()
+for current, dirs, files in os.walk(root, topdown=True, followlinks=False):
+    dirs[:] = sorted(d for d in dirs if d not in skip)
+    for name in sorted(files):
+        path = os.path.join(current, name)
+        rel = os.path.relpath(path, root).encode()
+        h.update(rel + b"\0")
+        if os.path.islink(path):
+            h.update(b"link\0" + os.readlink(path).encode() + b"\0")
+            continue
+        with open(path, "rb") as artifact:
+            for chunk in iter(lambda: artifact.read(1024 * 1024), b""):
+                h.update(chunk)
+print(h.hexdigest())
+PY
+)"
+fi
+printf 'attempt=%s\nbase=%s\nhead=%s\nworktree=%s\n' "$attempt_id" "$base_ref" "$head_ref" "$worktree_fp"
+```
+
+If the directory is not a git repository, set `base=head=nogit` and fingerprint the available artifact list instead. The point is traceability: the Evaluator must know exactly which worktree state was checked.
+
 ### Step 0.2 — Personal notes search (optional)
 
 If a personal note system is available (a wiki, a notes CLI, a searchable knowledge base), search it at least twice with different keyword angles relevant to the task. Examples:
@@ -112,6 +181,13 @@ Enter only after explicit plan approval.
 
 Confirm `${CLAUDE_PLUGIN_ROOT}/references/generator.md` is in context. Re-read if compacted out.
 
+Pass the Phase 0 metadata to Generator:
+
+- work mode
+- role routing
+- difficulty
+- attempt/base/head/worktree fingerprint
+
 ### Step 2.2 — Implement task-by-task
 
 Follow the approved plan steps in order. Use TodoWrite to track progress across steps.
@@ -128,6 +204,8 @@ Branch on the Step 0.1b mode:
 
 ### Step 2.4 — Handoff statement
 
+Include the current fingerprint evidence with the handoff. If the worktree fingerprint changed after verification, re-run verification before handing off.
+
 > "Generator complete. Handing off to Evaluator."
 
 ---
@@ -140,6 +218,8 @@ Enter only after Generator handoff. **No commit, no "done" claim, no PR creation
 
 Confirm `${CLAUDE_PLUGIN_ROOT}/references/evaluator.md` is in context.
 
+Start from a fresh context whenever the environment supports it: a verifier role prompt, read-only subagent, or fresh session. The Evaluator must not edit source files, update docs, stage changes, commit, or "fix while reviewing." If it finds a gap, it returns findings to Generator.
+
 ### Step 3.2 — Skeptical review
 
 Branch on the Step 0.1b mode:
@@ -147,6 +227,8 @@ Branch on the Step 0.1b mode:
 - **general** — read every created/edited file end-to-end. Evidence is section/quote citations.
 
 Stance: skeptic. Find what's wrong, missing, or weakly justified.
+
+Before reviewing, recompute the attempt fingerprint and compare it with the Generator handoff. If `head` or `worktree` changed, the Evaluator must say so and review the new state, not stale evidence.
 
 ### Step 3.3 — Acceptance criteria check
 
