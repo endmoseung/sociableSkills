@@ -50,6 +50,13 @@
       "version": "0.1.0",
       "source": "./plugins/wiki",
       "category": "knowledge"
+    },
+    {
+      "name": "review",
+      "description": "Evidence-first review workflows for changes too large to inspect reliably in one context.",
+      "version": "0.1.0",
+      "source": "./plugins/review",
+      "category": "development"
     }
   ]
 }
