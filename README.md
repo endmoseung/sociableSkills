@@ -26,8 +26,11 @@ claude plugin install korean-quality@sociable-skills
 | **sessions** | `sessions`, `session-gc`, `session-note` | Multi-session ops for parallel Claude Code work: a live dashboard of who's holding which branch, per-branch notes, and stale-branch GC candidates. Bundles its own tracker scripts. | — |
 | **tokens** | `monthtoken`, `tokenreport` | Token usage visibility: monthly breakdown via ccusage, and a visual HTML report built from your local session logs. | Node (npx), Python 3 |
 | **wiki** | `getwiki`, `setwiki`, `learn`, `getHarness`, `llm-watch`, `write` | A self-filling personal wiki loop: search your markdown notes, save new knowledge through an approval-gated decision tree, capture reusable session patterns, track the LLM landscape, and rewrite drafts in your own voice. | [@tobilu/qmd](https://github.com/tobi/qmd) (`npm i -g @tobilu/qmd`); degrades to ripgrep without it |
+| **review** | `code-review-split` | Reviews large pull requests by dependency cluster, then independently verifies findings before producing or posting comments. | GitHub CLI for GitHub PRs; an agent runtime with parallel workers |
 
-Skill bodies are written in Korean (they were built for daily use by a Korean-speaking developer — LLMs follow them fine in any conversation language). Frontmatter descriptions are in English.
+Most skill bodies are written in Korean because they grew out of daily use by a
+Korean-speaking developer. Skills intended as cross-language public workflows may use
+English. Frontmatter descriptions are always in English.
 
 ## Why these exist
 
