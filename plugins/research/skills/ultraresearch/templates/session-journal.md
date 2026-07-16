@@ -10,6 +10,9 @@ Decision needed: <answer/recommendation/report>
 Time sensitivity: <current/evergreen/both>
 last30days useful: <yes/no>
 Verification likely: <yes/no>
+Risk tier: <low/medium/high/critical>
+Budget: <worker cap, wave cap, depth cap, user-supplied caps if any>
+Remaining worker budget: <n>
 
 ## Axes
 1. <axis> - <why>
@@ -18,6 +21,9 @@ Verification likely: <yes/no>
 
 ## Success criteria
 - <criterion>
+
+## Deferred by budget
+- <axis or lead> - <why deferred>
 ```
 
 ## expansion-log.md
@@ -28,6 +34,12 @@ Verification likely: <yes/no>
 ## Wave 1
 Workers:
 - <axis> - <worker summary/status>
+
+Budget:
+- Worker cap: <n>
+- Workers used: <n>
+- Expansion waves used: <n>
+- Remaining worker budget: <n>
 
 Leads opened:
 - [ ] <lead> - source: <worker/axis> - why: <why>
@@ -67,6 +79,7 @@ Dead ends / duplicates:
 ## Contradictions and resolution
 
 ## Open gaps / unresolved leads
+- <lead> - deferred by budget/risk cap/source limit
 
 ## Expansion trace
 

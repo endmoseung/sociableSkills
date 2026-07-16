@@ -1,6 +1,6 @@
 ---
 name: ultraresearch
-description: "Use when the user explicitly asks for ultraresearch, deep research, exhaustive research, or high-confidence investigation (트리거 — 'ultraresearch', '딥리서치', '깊게 조사', '끝까지 파봐', '정밀 조사'). Orchestrates research subagents in waves, optionally integrates the last30days plugin for recent social signal, expands leads until convergence, verifies claims, and produces a cited synthesis."
+description: "Use when the user explicitly asks for ultraresearch, deep research, exhaustive research, or high-confidence investigation (트리거 — 'ultraresearch', '딥리서치', '깊게 조사', '끝까지 파봐', '정밀 조사'). Orchestrates budget-bounded research subagents in waves, optionally integrates the last30days plugin for recent social signal, expands material leads within risk-tier caps, verifies claims, and produces a cited synthesis."
 ---
 
 # Ultraresearch
@@ -11,7 +11,7 @@ Ultraresearch is a high-confidence research mode. It is not a normal web search 
 
 Default agent behavior values efficiency. Ultraresearch intentionally flips that tradeoff: for this mode, under-exploration is the failure. Use it when a decision deserves extra cost: investment judgment, product opportunity selection, technical adoption, market sizing, competitive analysis, or an evergreen note worth keeping.
 
-This version is wave-based. Workers are spawned as parallel subagents via the Agent tool; the orchestrator keeps session artifacts as local files, optionally uses the `last30days` plugin for recent social signal, and applies explicit verification gates before final claims.
+This version is wave-based and budget-bounded. Workers are spawned as parallel subagents via the Agent tool; the orchestrator keeps session artifacts as local files, optionally uses the `last30days` plugin for recent social signal, applies explicit fanout budgets by risk tier, and uses verification gates before final claims.
 
 ## When to Use
 
@@ -72,11 +72,31 @@ Output needed: <answer | recommendation | report | durable note draft>
 Time sensitivity: <current | evergreen | both>
 last30days useful: <yes/no, why>
 Verification likely: <yes/no, what could be tested>
+Risk tier: <low | medium | high | critical>
+Budget: <worker cap, wave cap, depth cap, time/source cap if the user supplied one>
 Axes:
 1. <axis> - <source territory / perspective / subsystem> - <why it matters>
 2. ...
 3. ...
 ```
+
+### Risk tier and explicit budget
+
+Pick a risk tier before designing axes. If the user supplies a budget, obey the stricter of the user budget and the tier cap. If the user explicitly asks to exceed a tier cap, record that budget in `PLAN.md` before spawning more workers.
+
+| Risk tier | Use when | Default first wave | Total worker cap | Expansion wave cap | Depth cap |
+|---|---|---:|---:|---:|---:|
+| **low** | Reversible decision, low cost of being wrong, narrow repo/docs question | 2-3 axes | 4 workers | 1 wave | 2 |
+| **medium** | Normal product/technical decision, moderate opportunity cost | 3-4 axes | 8 workers | 2 waves | 3 |
+| **high** | Investment, security, legal/compliance-adjacent, broad architecture, public report | 4-5 axes | 12 workers | 3 waves | 4 |
+| **critical** | User explicitly asks for exhaustive due diligence and accepts the cost | 5-6 axes | 18 workers unless user sets a lower cap | 4 waves | 5 |
+
+Hard limits:
+
+- Never exceed 6 concurrent workers.
+- Never exceed the explicit user budget.
+- If no budget is given, do not ask by default; use the tier cap and report open leads if the cap is exhausted.
+- If a lead would require exceeding the cap, record it under "Open gaps / unresolved leads" instead of silently expanding.
 
 Create a local session directory when the task is non-trivial:
 
@@ -113,21 +133,23 @@ Good:
 - “codebase call chain and git history for auth/session behavior”
 - “primary filings/datasets and explicit counter-search for valuation claim”
 
-Minimum first wave:
+Budgeted first wave:
 
 | Scope | Suggested axes |
 |---|---|
-| Narrow codebase question | 3 code axes |
+| Narrow codebase question | 2-3 code axes unless risk tier requires more |
 | Narrow web/current question | 3-4 web/docs axes |
 | Product idea | last30days + competitor + buyer pain + feasibility |
 | Investment/catalyst | recent attention + fundamentals + catalyst + risk/refutation |
-| Full due diligence | 5+ axes, then expansion waves |
+| Full due diligence | 5-6 axes, then expansion waves within the recorded budget |
 
-Subagent concurrency may be limited in your environment. If more than 3 axes are needed, run them in waves while preserving distinct ownership.
+Subagent concurrency may be limited in your environment. If more than 3 axes are needed, run them in waves while preserving distinct ownership and staying under the total worker cap.
 
 ## Phase 1 - Saturation Wave
 
 Spawn first-wave workers in parallel as subagents (Agent tool, one call per axis in a single message). Give each worker a self-contained prompt and tell it which tools to lean on.
+
+Spawn only the axes allowed by the budget. If the axis list is larger than the first-wave cap, choose the highest-leverage axes first and record deferred axes in `expansion-log.md`.
 
 Toolset routing:
 
@@ -145,6 +167,7 @@ Every worker prompt must contain this contract:
 TASK: Act as a research worker for AXIS: <specific axis>.
 This is an explicit exhaustive-research assignment. Your default stop-when-answered behavior does not apply; search for both answers and further leads.
 SCOPE: <what to cover and what complete means>.
+BUDGET: <query/file/source/time cap for this worker; do not exceed it>.
 PROTOCOL: <exact search/file/doc/repo strategy>.
 Return: concise findings with citations or file:line evidence. Do not write files. End with this exact tail:
 
@@ -203,9 +226,10 @@ After each worker returns:
 
 Convergence rules:
 
-- For multi-faceted questions, run at least 2 expansion waves before claiming saturation.
-- Stop only when zero unchecked material leads remain, or 3 consecutive waves produce no new actionable leads.
-- At depth 5, pause and report open leads instead of silently continuing forever.
+- Run another expansion wave only when material unchecked leads remain and the tier/user budget permits it; immediate convergence after the first wave is valid.
+- Stop when zero unchecked material leads remain, the tier/user budget is exhausted, or 2 consecutive waves produce no new actionable leads.
+- At the depth cap, pause and report open leads instead of silently continuing forever.
+- Never spawn an expansion worker without decrementing the remaining worker budget in `expansion-log.md`.
 
 Material means: if the lead could change the recommendation, risk assessment, source ranking, or final answer, investigate it.
 
@@ -228,6 +252,8 @@ End with no new claims beyond the observed output.
 Journal the output to `verify-<slug>.md`.
 
 ### Non-code high-risk claims
+
+The total worker cap covers **every spawned subagent**: first-wave, expansion, verification, retry, and follow-up workers. Decrement the remaining budget before every spawn. When it is exhausted, batch remaining verification in the orchestrator or report the unresolved claims; do not bypass the cap with a new worker type.
 
 Use a claim ledger. A high-risk non-code claim is assertable only if it clears all gates:
 
@@ -291,6 +317,8 @@ User-facing response should be a concise report in the conversation language unl
 검증: <how verified>
 ```
 
+If the budget stopped further expansion, say so plainly and list the highest-impact unresolved leads.
+
 Every material factual claim in the final answer must cite a source, file path, or verification artifact. If a claim is based on reasoning from sources, make the inference explicit.
 
 ## Phase 5 - Durable Note Handoff (optional)
@@ -331,7 +359,9 @@ Before final response:
 
 - [ ] User explicitly requested ultraresearch/deep research or task is high-stakes enough and user accepted that mode
 - [ ] Core question and axes are documented
+- [ ] Risk tier and explicit/default budget are documented
 - [ ] First-wave workers had unique axes
+- [ ] Total workers, waves, and depth stayed within budget
 - [ ] Worker prompts included `## EXPAND` tail requirement
 - [ ] Expansion leads were deduped and investigated or closed
 - [ ] Convergence rule satisfied or open leads reported
@@ -348,7 +378,7 @@ For small but explicit ultraresearch requests:
 1. Create 3 axes.
 2. Spawn 3 workers in parallel.
 3. Extract EXPAND leads.
-4. Run one expansion wave for material leads.
+4. Run one expansion wave for material leads within the low/medium budget.
 5. Verify only contested claims.
 6. Final concise cited answer.
 
@@ -356,7 +386,8 @@ For full due diligence:
 
 1. Create session journal.
 2. Run last30days if the plugin is installed and relevant.
-3. Spawn 4-6+ axes across waves.
-4. Run at least 2 expansion waves.
-5. Claim ledger + executable verification.
-6. Write `SYNTHESIS.md` and optionally a durable note draft.
+3. Declare high or critical risk and the worker/wave/depth budget.
+4. Spawn 4-6 axes across waves within the cap.
+5. Run expansion waves only while material leads remain and the explicit budget permits.
+6. Claim ledger + executable verification.
+7. Write `SYNTHESIS.md` and optionally a durable note draft.
